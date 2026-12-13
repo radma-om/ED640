@@ -9,16 +9,16 @@ FPS = 30
 
 # (scene, source, length seconds, clip start offset, voice line or None)
 SCENES = [
-    (1, "frames/s1.png", 6.0, 0, "vo/vo1.mp3"),
-    (2, "clips/v2.mp4", 8.0, 0, "vo/vo2.mp3"),
-    (3, "clips/v3.mp4", 7.0, 0, "vo/vo3.mp3"),
-    (4, "frames/s4.png", 9.2, 0, "vo/vo4.mp3"),
+    (1, "frames/s1.png", 6.0, 0, "vo/v4/vo1.mp3"),
+    (2, "clips/v2.mp4", 8.0, 0, "vo/v4/vo2.mp3"),
+    (3, "clips/v3.mp4", 7.0, 0, "vo/v4/vo3.mp3"),
+    (4, "frames/s4.png", 9.2, 0, "vo/v4/vo4.mp3"),
     (5, "clips/v5.mp4", 5.5, 0, None),
-    (6, "clips/v6.mp4", 6.6, 0, "vo/vo6.mp3"),
-    (7, "clips/v7.mp4", 7.6, 0, "vo/vo7.mp3"),
-    (8, "frames/s8.png", 6.4, 0, "vo/vo8.mp3"),
-    (9, "clips/v9.mp4", 6.0, 0, "vo/vo9.mp3"),
-    (10, "cap/end.png", 9.0, 0, "vo/vo10.mp3"),
+    (6, "clips/v6.mp4", 6.6, 0, "vo/v4/vo6.mp3"),
+    (7, "clips/v7.mp4", 7.6, 0, "vo/v4/vo7.mp3"),
+    (8, "frames/s8.png", 6.4, 0, "vo/v4/vo8.mp3"),
+    (9, "clips/v9.mp4", 6.0, 0, "vo/v4/vo9.mp3"),
+    (10, "cap/end.png", 9.0, 0, "vo/v4/vo10.mp3"),
 ]
 VO_DELAY = 0.45
 FADE = 0.35

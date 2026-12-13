@@ -8,3 +8,5 @@ video/vo/*.mp3
 video/cap/*.png
 video/cap/*.woff2
 video/cap/*.jpg
+.env*
+video/vo/**/*.mp3
