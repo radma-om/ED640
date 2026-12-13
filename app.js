@@ -364,7 +364,10 @@
     const url = cfg(key);
     if (!url) { toast(`لم يُضبط رابط المقطع بعد (${key} في slides.json)`); return; }
     const m = $("#videoModal");
-    $(".frame", m).innerHTML = `<iframe src="${esc(videoEmbed(url))}" title="مقطع فيديو" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+    // local / direct video files play in a native player (works offline too)
+    $(".frame", m).innerHTML = /\.(mp4|webm|m4v)(\?|#|$)/i.test(url)
+      ? `<video src="${esc(url)}" controls autoplay playsinline preload="auto"></video>`
+      : `<iframe src="${esc(videoEmbed(url))}" title="مقطع فيديو" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
     m.classList.add("open");
     $(".close", m).focus();
   }

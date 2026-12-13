@@ -484,3 +484,5 @@ body.presenter #presenter{display:grid;grid-template-columns:1.55fr 1fr;grid-tem
 [data-theme="dark"] .t-activity .scan{color:var(--teal-lite)}
 [data-theme="dark"] .t-activity .embed{border-color:rgba(255,255,255,.15)}
 @media print{ .t-activity .embed iframe{display:none} }
+
+#videoModal .frame video{width:100%;height:100%;display:block;background:#000;object-fit:contain}
