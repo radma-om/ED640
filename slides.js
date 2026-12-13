@@ -6,8 +6,9 @@ window.DECK_DATA = {
   "GIFT_PDF_URL": "https://radma-om.github.io/ED640/handout.html",
   "EMAIL_1": "",
   "EMAIL_2": "",
-  "NABD_POLL_URL": "",
-  "NABD_WALL_URL": ""
+  "NABD_POLL_URL": "https://nabdh-edu.com/embed/xz257u",
+  "NABD_POLL_AFTER_URL": "",
+  "NABD_WALL_URL": "https://nabdh-edu.com/embed/ez2v75"
  },
  "deck": {
   "title": "تكنولوجيا التدريس والتكنولوجيا المساعدة للموهوبين من ذوي الإعاقة",
@@ -1052,7 +1053,7 @@ window.DECK_DATA = {
     "نوثّق رقمياً"
    ],
    "last": "شكراً لحسن استماعكم… والآن النقاش",
-   "nabd": "NABD_POLL_URL",
+   "nabd": "NABD_POLL_AFTER_URL",
    "notes": "أختم بهذه الفكرة: الموهبة موجودة، ودورنا أن نراها ونزيل ما يحجبها. نكشف بأدلة متعددة، ونزيل العائق بالتقنية، وننمي الموهبة، ونوثق رقمياً. وأفتح الآن باب النقاش. وبعد بطاقة الخروج قل: شكراً لأنكم اليوم رأيتم ما لا يُرى.",
    "cues": {
     "stage": "الخاتمة",
