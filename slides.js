@@ -2,7 +2,7 @@
 window.DECK_DATA = {
  "config": {
   "VIDEO_URL_1": "",
-  "VIDEO_URL_2": "",
+  "VIDEO_URL_2": "https://www.youtube.com/watch?v=2iC6E1HH6kI",
   "GIFT_PDF_URL": "https://radma-om.github.io/ED640/handout.html",
   "EMAIL_1": "",
   "EMAIL_2": "",
