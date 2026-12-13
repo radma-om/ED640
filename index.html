@@ -6,7 +6,7 @@
 <title>تكنولوجيا التدريس والتكنولوجيا المساعدة للموهوبين من ذوي الإعاقة</title>
 <meta name="description" content="عرض تفاعلي · ED640 · مزدوجو الاستثنائية: موهبة تحتاج من يراها">
 <link rel="preload" href="fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/plex-400-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/tajawal-400-arabic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -37,7 +37,9 @@
 <nav id="nav" aria-label="التنقل">
   <button data-a="prev" aria-label="السابقة" data-icon="chevron-right"></button>
   <button data-a="next" aria-label="التالية" data-icon="chevron-left"></button>
+  <button data-a="menu" aria-label="قائمة المحاور (M)" data-icon="list"></button>
   <button data-a="grid" aria-label="فهرس الشرائح (G)" data-icon="grid-3x3"></button>
+  <button data-a="theme" aria-label="الوضع الليلي (D)" data-icon="moon"></button>
   <button data-a="timer" aria-label="المؤقت (T)" data-icon="timer"></button>
   <button data-a="presenter" aria-label="وضع المقدّم (P)" data-icon="monitor"></button>
   <button data-a="fs" aria-label="ملء الشاشة (F)" data-icon="maximize"></button>
@@ -54,12 +56,20 @@
   <div class="thumbs"></div>
 </div>
 
+<aside id="menu" class="overlay" role="dialog" aria-label="قائمة المحاور">
+  <div class="panel">
+    <div class="mh"><b>محاور العرض</b><button data-close aria-label="إغلاق (Esc)" data-icon="x"></button></div>
+    <nav class="sections"></nav>
+  </div>
+</aside>
+
 <div id="help" class="overlay" role="dialog" aria-label="اختصارات لوحة المفاتيح">
   <div class="box">
     <h3>اختصارات العرض</h3>
     <div><kbd>←</kbd><kbd>Space</kbd><kbd>PageDown</kbd> التالي (خطوة أو شريحة)</div>
     <div><kbd>→</kbd><kbd>PageUp</kbd> السابق</div>
-    <div><kbd>P</kbd> وضع المقدّم · <kbd>T</kbd> المؤقت · <kbd>G</kbd> فهرس الشرائح</div>
+    <div><kbd>P</kbd> وضع المقدّم · <kbd>T</kbd> المؤقت · <kbd>G</kbd> فهرس الشرائح · <kbd>M</kbd> قائمة المحاور</div>
+    <div><kbd>D</kbd> الوضع الليلي/النهاري</div>
     <div><kbd>F</kbd> ملء الشاشة · <kbd>B</kbd> شاشة سوداء · <kbd>Esc</kbd> إغلاق</div>
     <div>على الشاشات اللمسية: اسحب يميناً للتالي ويساراً للسابق.</div>
   </div>
@@ -92,6 +102,8 @@
   <div class="pv-col">
     <div class="pv-label" id="pvNextLbl">التالية</div>
     <div class="pv-frame" id="pvNext"></div>
+    <div class="pv-label">توجيهات المدرّب (TOT)</div>
+    <div class="pv-cues" id="pvCues"></div>
   </div>
 </div>
 

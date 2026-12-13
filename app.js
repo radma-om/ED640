@@ -244,6 +244,7 @@
     stage().classList.toggle("on-hot", bg === "hot");
     $("#counter").textContent = `${i + 1} / ${SLIDES.length}`;
     $("#progress i").style.width = `${((i + 1) / SLIDES.length) * 100}%`;
+    $$("#menu [data-go]").forEach((a) => a.classList.toggle("cur", +a.dataset.go === i));
     if (!opts.noHash) history.replaceState(null, "", `#${i + 1}`);
     document.title = `${i + 1}/${SLIDES.length} · ${DECK.deck.short}`;
     syncOut();
@@ -400,6 +401,7 @@
       if (closeVideo()) return;
       if ($("#overview").classList.contains("open")) return toggleOverview(false);
       if ($("#help").classList.contains("open")) return $("#help").classList.remove("open");
+      if ($("#menu").classList.contains("open")) return toggleMenu(false);
       if ($("#timer").classList.contains("open")) return timer.close();
       return;
     }
@@ -423,6 +425,8 @@
     if (code === "KeyP") return openPresenter();
     if (code === "KeyT") return timer.toggleOpen();
     if (code === "KeyG") return toggleOverview();
+    if (code === "KeyD") return toggleTheme();
+    if (code === "KeyM") return toggleMenu();
     if (code === "KeyF") return fullscreen();
     if (code === "KeyB" || key === "." || code === "Period") return stage().classList.toggle("blackout");
     if (key === "?" || code === "KeyH") return $("#help").classList.toggle("open");
@@ -471,11 +475,16 @@
       else if (e.target.closest("[data-close]")) toggleOverview(false);
     });
     $("#help").addEventListener("click", () => $("#help").classList.remove("open"));
+    $("#menu").addEventListener("click", (e) => {
+      const a = e.target.closest("[data-go]");
+      if (a) { e.preventDefault(); go(+a.dataset.go); toggleMenu(false); }
+      else if (e.target.closest("[data-close]") || e.target.id === "menu") toggleMenu(false);
+    });
 
     // nav buttons
     $("#nav").addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return;
-      ({ next, prev, grid: () => toggleOverview(), fs: fullscreen, timer: () => timer.toggleOpen(), presenter: openPresenter, help: () => $("#help").classList.toggle("open") })[b.dataset.a]();
+      ({ next, prev, grid: () => toggleOverview(), menu: () => toggleMenu(), theme: toggleTheme, fs: fullscreen, timer: () => timer.toggleOpen(), presenter: openPresenter, help: () => $("#help").classList.toggle("open") })[b.dataset.a]();
     });
 
     // swipe (RTL: swipe right = next)
@@ -493,6 +502,43 @@
     document.addEventListener("mousemove", wake); wake();
 
     window.addEventListener("hashchange", () => { const n = parseInt(location.hash.slice(1), 10); if (n && n - 1 !== idx) show(n - 1, 0, { noHash: true }); });
+  }
+
+  /* ---------------- theme (D) ---------------- */
+  function applyTheme(t) {
+    document.documentElement.setAttribute("data-theme", t);
+    try { localStorage.setItem("ed640-theme", t); } catch (e) { }
+  }
+  function toggleTheme() {
+    const t = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(t);
+    toast(t === "dark" ? "الوضع الليلي" : "الوضع النهاري");
+  }
+  // print always uses the light theme
+  let themeBeforePrint = null;
+  window.addEventListener("beforeprint", () => { themeBeforePrint = document.documentElement.getAttribute("data-theme"); document.documentElement.setAttribute("data-theme", "light"); });
+  window.addEventListener("afterprint", () => { if (themeBeforePrint) document.documentElement.setAttribute("data-theme", themeBeforePrint); });
+
+  /* ---------------- side menu (M) ---------------- */
+  function buildMenu() {
+    const secs = (DECK.sections || []).map((sec) => ({ ...sec, start: SLIDES.findIndex((s) => s.id === sec.from) }))
+      .filter((sec) => sec.start >= 0).sort((a, b) => a.start - b.start);
+    const html = secs.map((sec, k) => {
+      const end = k + 1 < secs.length ? secs[k + 1].start : SLIDES.length;
+      const items = SLIDES.slice(sec.start, end).map((s, j) => {
+        const i = sec.start + j;
+        const label = stripTags(s.title || s.kicker || s.statement || "").trim();
+        return `<a href="#${i + 1}" data-go="${i}"><b>${i + 1}</b><span>${bidi(esc(label))}</span></a>`;
+      }).join("");
+      return `<section><h3>${bidi(esc(sec.title))}</h3>${items}</section>`;
+    }).join("");
+    $("#menu .sections").innerHTML = html;
+  }
+  function toggleMenu(force) {
+    const m = $("#menu");
+    const open = force !== undefined ? force : !m.classList.contains("open");
+    m.classList.toggle("open", open);
+    if (open) { const c = $("a.cur", m); c && c.scrollIntoView({ block: "center" }); }
   }
 
   /* ---------------- presenter window ---------------- */
@@ -524,6 +570,8 @@
     if (s.url && !cfg(s.url)) warns.push(s.url);
     (s.emails || []).forEach((k) => { if (!cfg(k)) warns.push(k); });
     $("#pvNotes").innerHTML = `${esc(s.notes || "")}${warns.length ? `<span class="warn">قيم غير مضبوطة في slides.json: ${warns.join("، ")}</span>` : ""}`;
+    const c = s.cues;
+    $("#pvCues").innerHTML = c ? `<div class="pv-stage">${esc(c.stage)}</div><ul>${c.items.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : "";
     $("#pvNum").textContent = `${i + 1} / ${SLIDES.length}`;
     $("#pvPlan").textContent = mmss((s.minutes || 0) * 60);
     $("#pvPlanCum").textContent = mmss(plannedUntil(i) * 60);
@@ -583,7 +631,9 @@
     $$("[data-icon]").forEach((el) => el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon)));
     if (IS_PRESENTER) { initPresenter(); return; }
 
+    applyTheme(localStorage.getItem("ed640-theme") || "light");
     stage().insertAdjacentHTML("afterbegin", SLIDES.map(renderSlide).join(""));
+    buildMenu();
     buildOverview();
     fit();
     bindStage();
