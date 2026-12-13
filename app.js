@@ -177,6 +177,22 @@
         <div ${R("qrbox" + (url ? "" : " empty"))}>${url ? qrSVG(url) : icon("gift")}</div>
       </div>`;
     },
+    activity(s) {
+      // Nabd activity: QR for phones + the live activity embedded (loaded only when the slide is shown)
+      const url = cfg(s.url);
+      return `<div class="slide-inner">
+        <div class="act-side">
+          ${head(s)}
+          ${s.text ? `<p ${R("lead")}>${bidi(s.text)}</p>` : ""}
+          <div ${R("qrbox sm" + (url ? "" : " empty"))}>${url ? qrSVG(url) : icon("smartphone")}</div>
+          <p ${R("scan")}>${icon("smartphone")}امسح الرمز وشارك من هاتفك</p>
+          ${url ? `<a ${R("btn")} href="${esc(url)}" target="_blank" rel="noopener">${icon("external-link")}فتح في نافذة جديدة</a>` : ""}
+        </div>
+        <div ${R("embed")} data-embed="${esc(url)}">
+          <div class="embed-ph">${icon(url ? "wifi" : "triangle-alert")}<span>${url ? "يُحمَّل النشاط عند الاتصال بالإنترنت" : `لم يُضبط رابط النشاط بعد (${esc(s.url)} في slides.json)`}</span></div>
+        </div>
+      </div>`;
+    },
     contact(s) {
       const mails = (s.emails || []).map(cfg).filter(Boolean);
       return `<div class="venn" aria-hidden="true"><i></i><i></i><b></b></div>
@@ -245,9 +261,24 @@
     $("#counter").textContent = `${i + 1} / ${SLIDES.length}`;
     $("#progress i").style.width = `${((i + 1) / SLIDES.length) * 100}%`;
     $$("#menu [data-go]").forEach((a) => a.classList.toggle("cur", +a.dataset.go === i));
+    loadEmbeds(cur);
     if (!opts.noHash) history.replaceState(null, "", `#${i + 1}`);
     document.title = `${i + 1}/${SLIDES.length} · ${DECK.deck.short}`;
     syncOut();
+  }
+
+  // Embedded activities load on first view and stay loaded (answers and live results are kept).
+  function loadEmbeds(slide) {
+    $$(".embed[data-embed]", slide).forEach((box) => {
+      const url = box.dataset.embed;
+      if (!url || $("iframe", box)) return;
+      const f = document.createElement("iframe");
+      f.src = url; f.title = SLIDES[idx].title || "نشاط تفاعلي"; f.loading = "eager";
+      f.allow = "clipboard-write"; f.referrerPolicy = "strict-origin-when-cross-origin";
+      box.appendChild(f);
+      // give the keyboard / clicker back to the deck once the pointer leaves the activity
+      box.addEventListener("mouseleave", () => { if (document.activeElement === f) { f.blur(); window.focus(); } });
+    });
   }
 
   function next() {
