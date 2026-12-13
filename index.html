@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تكنولوجيا التدريس والتكنولوجيا المساعدة للموهوبين من ذوي الإعاقة</title>
+<meta name="description" content="عرض تفاعلي · ED640 · مزدوجو الاستثنائية: موهبة تحتاج من يراها">
+<link rel="preload" href="fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/plex-400-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<main id="viewport" aria-live="polite">
+  <div id="stage">
+    <!-- slides are rendered here from slides.json -->
+    <div id="chrome" aria-hidden="true">
+      <div id="progress"><i></i></div>
+      <div id="counter"></div>
+    </div>
+
+    <div id="timer" role="dialog" aria-label="المؤقت">
+      <div class="tt"><span>المؤقت</span><button data-t="close" aria-label="إغلاق المؤقت" data-icon="x"></button></div>
+      <div class="msg">انتهى الوقت</div>
+      <div class="digits" aria-live="off">0:30</div>
+      <div class="bar"><i></i></div>
+      <div class="ctrls">
+        <button class="btn" data-preset="20">20 ثانية</button>
+        <button class="btn" data-preset="30">30 ثانية</button>
+        <button class="btn primary" data-t="toggle">ابدأ</button>
+        <button class="btn" data-t="reset" data-icon="rotate-ccw">إعادة</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<nav id="nav" aria-label="التنقل">
+  <button data-a="prev" aria-label="السابقة" data-icon="chevron-right"></button>
+  <button data-a="next" aria-label="التالية" data-icon="chevron-left"></button>
+  <button data-a="grid" aria-label="فهرس الشرائح (G)" data-icon="grid-3x3"></button>
+  <button data-a="timer" aria-label="المؤقت (T)" data-icon="timer"></button>
+  <button data-a="presenter" aria-label="وضع المقدّم (P)" data-icon="monitor"></button>
+  <button data-a="fs" aria-label="ملء الشاشة (F)" data-icon="maximize"></button>
+  <button data-a="help" aria-label="المساعدة (?)" data-icon="circle-help"></button>
+</nav>
+
+<div id="videoModal" class="overlay" role="dialog" aria-label="مشغل الفيديو">
+  <button class="close" aria-label="إغلاق (Esc)" data-icon="x"></button>
+  <div class="frame"></div>
+</div>
+
+<div id="overview" class="overlay" role="dialog" aria-label="فهرس الشرائح">
+  <h2>فهرس الشرائح <span>اضغط على أي شريحة للانتقال إليها · Esc للإغلاق</span></h2>
+  <div class="thumbs"></div>
+</div>
+
+<div id="help" class="overlay" role="dialog" aria-label="اختصارات لوحة المفاتيح">
+  <div class="box">
+    <h3>اختصارات العرض</h3>
+    <div><kbd>←</kbd><kbd>Space</kbd><kbd>PageDown</kbd> التالي (خطوة أو شريحة)</div>
+    <div><kbd>→</kbd><kbd>PageUp</kbd> السابق</div>
+    <div><kbd>P</kbd> وضع المقدّم · <kbd>T</kbd> المؤقت · <kbd>G</kbd> فهرس الشرائح</div>
+    <div><kbd>F</kbd> ملء الشاشة · <kbd>B</kbd> شاشة سوداء · <kbd>Esc</kbd> إغلاق</div>
+    <div>على الشاشات اللمسية: اسحب يميناً للتالي ويساراً للسابق.</div>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<!-- Presenter window (opened with P) -->
+<div id="presenter">
+  <div class="pv-top">
+    <div class="pv-stat"><small>الشريحة</small><b id="pvNum">1 / 28</b></div>
+    <div class="pv-stat ok"><small>الزمن المنقضي</small><b id="pvElapsed">0:00</b></div>
+    <div class="pv-stat"><small>المتبقي من 25 دقيقة</small><b id="pvRemain">25:00</b></div>
+    <div class="pv-stat"><small>المخطط لهذه الشريحة</small><b id="pvPlan">0:00</b></div>
+    <div class="pv-stat"><small>المخطط حتى نهايتها</small><b id="pvPlanCum">0:00</b></div>
+    <div class="pv-stat"><small>الساعة</small><b id="pvClock">--:--</b></div>
+    <span class="sp"></span>
+    <button class="btn" data-a="t20">مؤقت 20</button>
+    <button class="btn" data-a="t30">مؤقت 30</button>
+    <button class="btn" data-a="pause">إيقاف المؤقت</button>
+    <button class="btn" data-a="reset">تصفير المؤقت</button>
+    <button class="btn hot" data-a="prev">السابق</button>
+    <button class="btn hot" data-a="next">التالي</button>
+  </div>
+  <div class="pv-col">
+    <div class="pv-label">الشريحة الحالية <span class="pv-steps" id="pvStepInfo"></span></div>
+    <div class="pv-frame cur" id="pvCur"></div>
+    <div class="pv-notes" id="pvNotes"></div>
+  </div>
+  <div class="pv-col">
+    <div class="pv-label" id="pvNextLbl">التالية</div>
+    <div class="pv-frame" id="pvNext"></div>
+  </div>
+</div>
+
+<script src="assets/icons.js"></script>
+<script src="assets/qrcode.js"></script>
+<script src="slides.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
