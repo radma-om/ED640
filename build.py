@@ -30,3 +30,20 @@ js += json.dumps(data, ensure_ascii=False, indent=1) + ";\n"
 n = sum(1 for s in data["slides"] if "cues" in s)
 a = sum(1 for s in data["slides"] if "audio" in s)
 print(f"slides.js written: {len(data['slides'])} slides, {n} with trainer cues, {a} with narration")
+
+# cache-busting: stamp each local css/js link in index.html with a content hash
+import hashlib, re
+idx = root / "index.html"
+html = idx.read_text(encoding="utf-8")
+def stamp(m):
+    attr, path = m.group(1), m.group(2)
+    f = root / path
+    if not f.exists():
+        return m.group(0)
+    h = hashlib.sha1(f.read_bytes()).hexdigest()[:8]
+    return f'{attr}="{path}?v={h}"'
+new = re.sub(r'\b(href|src)="((?:assets/)?[\w.-]+\.(?:css|js))(?:\?v=\w+)?"', stamp, html)
+if new != html:
+    idx.write_text(new, encoding="utf-8")
+    print("index.html asset versions updated")
+
