@@ -874,6 +874,8 @@
     buildOverview();
     setFz(+(localStorage.getItem("ed640-fz") ?? 1), true);
     if (localStorage.getItem("ed640-toc") === "1" && innerWidth > 900) document.body.classList.add("toc-open"), $("#tocBtn").setAttribute("aria-expanded", "true");
+    // keep the slide sized to the visible area whatever changes it (docked TOC, restore, window)
+    if (window.ResizeObserver) new ResizeObserver(() => fit()).observe($("#viewport"));
     fit();
     bindStage();
     const n = parseInt(location.hash.slice(1), 10);
