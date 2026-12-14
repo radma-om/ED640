@@ -226,7 +226,7 @@
   function renderSlide(s, i) {
     riseI = 0;
     const r = renderers[s.type] || renderers.cards;
-    const roomy = s.cards && s.variant !== "agenda" && s.cards.length <= 4 && (s.cols === 2 || s.cards.length <= 3);
+    const roomy = s.cards && !s.compact && s.variant !== "agenda" && s.cards.length <= 4 && (s.cols === 2 || s.cards.length <= 3);
     const cls = ["slide", `bg-${s.bg}`, `t-${s.type}`, s.variant ? `v-${s.variant}` : "", roomy ? "roomy" : "", cfg(s.nabd) ? "has-nabd" : ""].join(" ");
     return `<section class="${cls}" id="s-${s.id}" data-index="${i}" aria-roledescription="شريحة" aria-label="${i + 1} من ${SLIDES.length}">${r(s)}</section>`;
   }

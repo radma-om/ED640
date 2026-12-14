@@ -106,7 +106,7 @@ bdi{unicode-bidi:isolate}
 .card h3{font-family:var(--display);font-weight:700;font-size:32px;line-height:1.3;color:var(--ink)}
 .bg-dark .card h3{color:#fff}
 .card p{font-size:28px;line-height:1.5;color:var(--body)}
-.bg-dark .card p{color:#DCE6EF}
+.bg-dark .card p,.bg-dark .card li{color:#DCE6EF}
 .card .num{font-family:var(--display);font-weight:800;font-size:44px;line-height:1;color:var(--teal);
   width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:rgba(31,111,128,.10);margin-bottom:8px}
 .card.hot .num{color:var(--accent-ink);background:rgba(217,105,42,.12)}
@@ -140,6 +140,8 @@ bdi{unicode-bidi:isolate}
 .note{display:flex;align-items:center;gap:22px;background:rgba(217,105,42,.10);border-inline-start:8px solid var(--accent);border-radius:18px;padding:22px 32px;font-size:28px;line-height:1.5;color:var(--ink)}
 .note .ic{color:var(--accent-ink);flex:none}
 .note .ic svg{width:40px;height:40px}
+.bg-dark .note{background:rgba(243,154,98,.12);color:#fff}
+.bg-dark .note .ic{color:var(--accent-lite)}
 
 /* motivational quote (fragment) */
 .quote{position:relative;align-self:stretch;background:var(--ink);color:#fff;border-radius:22px;padding:26px 44px 26px 44px;
