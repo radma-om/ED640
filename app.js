@@ -228,7 +228,17 @@
     const r = renderers[s.type] || renderers.cards;
     const roomy = s.cards && !s.compact && s.variant !== "agenda" && s.cards.length <= 4 && (s.cols === 2 || s.cards.length <= 3);
     const cls = ["slide", `bg-${s.bg}`, `t-${s.type}`, s.variant ? `v-${s.variant}` : "", roomy ? "roomy" : "", cfg(s.nabd) ? "has-nabd" : ""].join(" ");
-    return `<section class="${cls}" id="s-${s.id}" data-index="${i}" aria-roledescription="شريحة" aria-label="${i + 1} من ${SLIDES.length}">${r(s)}</section>`;
+    const motes = (s.bg === "dark" || s.bg === "hot") ? motesHTML(i) : "";
+    return `<section class="${cls}" id="s-${s.id}" data-index="${i}" aria-roledescription="شريحة" aria-label="${i + 1} من ${SLIDES.length}">${motes}${r(s)}</section>`;
+  }
+
+  function motesHTML(seed) {
+    let x = seed * 9301 + 49297, out = "";
+    const rnd = () => ((x = (x * 9301 + 49297) % 233280) / 233280);
+    for (let n = 0; n < 16; n++) {
+      out += `<i style="--x:${(rnd() * 100).toFixed(1)}%;--s:${(4 + rnd() * 8).toFixed(0)}px;--d:${(14 + rnd() * 16).toFixed(1)}s;--dl:${(-rnd() * 30).toFixed(1)}s"></i>`;
+    }
+    return `<div class="motes" aria-hidden="true">${out}</div>`;
   }
 
   /* ---------------- stage ---------------- */
@@ -236,8 +246,9 @@
 
   function fit() {
     const st = stage();
-    const k = Math.min(innerWidth / W, innerHeight / H);
-    st.style.transform = `translate(${(innerWidth - W * k) / 2}px, ${(innerHeight - H * k) / 2}px) scale(${k})`;
+    const vp = $("#viewport").getBoundingClientRect();
+    const k = Math.min(vp.width / W, vp.height / H);
+    st.style.transform = `translate(${(vp.width - W * k) / 2}px, ${(vp.height - H * k) / 2}px) scale(${k})`;
   }
 
   function steps(el) { return $$("[data-step]", el); }
@@ -247,8 +258,10 @@
     const changed = i !== idx || opts.force;
     const els = $$("#stage > .slide");
     if (changed) {
+      stage().classList.toggle("back", i < idx);
       els.forEach((el, k) => el.classList.toggle("active", k === i));
       closeVideo();
+      narr.stop();
     }
     idx = i;
     const cur = els[i];
@@ -260,8 +273,10 @@
     stage().classList.toggle("on-hot", bg === "hot");
     $("#counter").textContent = `${i + 1} / ${SLIDES.length}`;
     $("#progress i").style.width = `${((i + 1) / SLIDES.length) * 100}%`;
-    $$("#menu [data-go]").forEach((a) => a.classList.toggle("cur", +a.dataset.go === i));
+    syncMenu(i);
     loadEmbeds(cur);
+    if (changed) { countUp(cur); narr.bind(SLIDES[i]); }
+    fitText(cur);
     if (!opts.noHash) history.replaceState(null, "", `#${i + 1}`);
     document.title = `${i + 1}/${SLIDES.length} · ${DECK.deck.short}`;
     syncOut();
@@ -435,7 +450,8 @@
       if (closeVideo()) return;
       if ($("#overview").classList.contains("open")) return toggleOverview(false);
       if ($("#help").classList.contains("open")) return $("#help").classList.remove("open");
-      if ($("#menu").classList.contains("open")) return toggleMenu(false);
+      if (narr.playing()) return narr.stop();
+      if (document.body.classList.contains("toc-open")) return toggleMenu(false);
       if ($("#timer").classList.contains("open")) return timer.close();
       return;
     }
@@ -461,6 +477,9 @@
     if (code === "KeyG") return toggleOverview();
     if (code === "KeyD") return toggleTheme();
     if (code === "KeyM") return toggleMenu();
+    if (code === "KeyL") return narr.toggle();
+    if (key === "+" || key === "=" || code === "NumpadAdd") return setFz(fzLevel + 1);
+    if (key === "-" || key === "_" || code === "NumpadSubtract") return setFz(fzLevel - 1);
     if (code === "KeyF") return fullscreen();
     if (code === "KeyB" || key === "." || code === "Period") return stage().classList.toggle("blackout");
     if (key === "?" || code === "KeyH") return $("#help").classList.toggle("open");
@@ -511,8 +530,10 @@
     $("#help").addEventListener("click", () => $("#help").classList.remove("open"));
     $("#menu").addEventListener("click", (e) => {
       const a = e.target.closest("[data-go]");
-      if (a) { e.preventDefault(); go(+a.dataset.go); toggleMenu(false); }
-      else if (e.target.closest("[data-close]") || e.target.id === "menu") toggleMenu(false);
+      if (a) { e.preventDefault(); go(+a.dataset.go); if (innerWidth <= 900) toggleMenu(false); return; }
+      const h = e.target.closest("section h3");
+      if (h) { h.parentElement.classList.toggle("fold"); return; }
+      if (e.target.closest("[data-close]")) toggleMenu(false);
     });
 
     // nav buttons
@@ -520,6 +541,13 @@
       const b = e.target.closest("button"); if (!b) return;
       ({ next, prev, grid: () => toggleOverview(), menu: () => toggleMenu(), theme: toggleTheme, fs: fullscreen, timer: () => timer.toggleOpen(), presenter: openPresenter, help: () => $("#help").classList.toggle("open") })[b.dataset.a]();
     });
+
+    $("#tools").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-tool]"); if (!b) return;
+      ({ theme: toggleTheme, "fz-": () => setFz(fzLevel - 1), "fz+": () => setFz(fzLevel + 1) })[b.dataset.tool]();
+    });
+    $("#tocBtn").addEventListener("click", () => toggleMenu());
+    $("#narr").addEventListener("click", (e) => { e.currentTarget.blur(); narr.toggle(); });
 
     // swipe (RTL: swipe right = next)
     let sx = 0, sy = 0, st = 0;
@@ -541,6 +569,8 @@
   /* ---------------- theme (D) ---------------- */
   function applyTheme(t) {
     document.documentElement.setAttribute("data-theme", t);
+    const tb = $('#tools [data-tool="theme"]');
+    if (tb) { tb.innerHTML = icon(t === "dark" ? "sun" : "moon"); tb.setAttribute("aria-label", t === "dark" ? "الوضع النهاري (D)" : "الوضع الليلي (D)"); }
     try { localStorage.setItem("ed640-theme", t); } catch (e) { }
   }
   function toggleTheme() {
@@ -562,18 +592,128 @@
       const items = SLIDES.slice(sec.start, end).map((s, j) => {
         const i = sec.start + j;
         const label = stripTags(s.title || s.kicker || s.statement || "").trim();
-        return `<a href="#${i + 1}" data-go="${i}"><b>${i + 1}</b><span>${bidi(esc(label))}</span></a>`;
+        const au = s.audio ? `<span class="au" title="فيها شرح صوتي">${icon("volume-2")}</span>` : "";
+        return `<a href="#${i + 1}" data-go="${i}"><b>${i + 1}</b><span>${bidi(esc(label))}</span>${au}</a>`;
       }).join("");
-      return `<section><h3>${bidi(esc(sec.title))}</h3>${items}</section>`;
+      return `<section data-from="${sec.start}" data-to="${end - 1}"><h3>${bidi(esc(sec.title))}</h3><div class="items"><div>${items}</div></div></section>`;
     }).join("");
     $("#menu .sections").innerHTML = html;
   }
   function toggleMenu(force) {
-    const m = $("#menu");
-    const open = force !== undefined ? force : !m.classList.contains("open");
-    m.classList.toggle("open", open);
-    if (open) { const c = $("a.cur", m); c && c.scrollIntoView({ block: "center" }); }
+    const b = document.body;
+    const open = force !== undefined ? force : !b.classList.contains("toc-open");
+    b.classList.toggle("toc-open", open);
+    $("#tocBtn").setAttribute("aria-expanded", String(open));
+    try { localStorage.setItem("ed640-toc", open ? "1" : "0"); } catch (e) { }
+    // re-fit the slide every frame while the panel slides
+    const t0 = performance.now();
+    (function loop(t) { fit(); if (t - t0 < 520) requestAnimationFrame(loop); })(t0);
+    if (open) { const c = $("#menu a.cur"); c && c.scrollIntoView({ block: "center" }); }
   }
+  function syncMenu(i) {
+    $$("#menu [data-go]").forEach((a) => a.classList.toggle("cur", +a.dataset.go === i));
+    $$("#menu section").forEach((sec) => {
+      const here = i >= +sec.dataset.from && i <= +sec.dataset.to;
+      sec.classList.toggle("here", here);
+      if (here) { sec.classList.remove("fold"); $("#tocNow").textContent = stripTags($("h3", sec).textContent); }
+    });
+    $("#menu .meter i").style.width = `${((i + 1) / SLIDES.length) * 100}%`;
+    const c = $("#menu a.cur");
+    if (c && document.body.classList.contains("toc-open")) c.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+
+  /* ---------------- reading size (A− / A+) ---------------- */
+  const FZ = [0.9, 1, 1.1, 1.2, 1.3];
+  let fzLevel = 1;
+  function setFz(l, quiet) {
+    fzLevel = Math.max(0, Math.min(FZ.length - 1, l));
+    stage().style.setProperty("--fz", FZ[fzLevel]);
+    $("#tools .fzv").textContent = `${Math.round(FZ[fzLevel] * 100)}%`;
+    $('#tools [data-tool="fz-"]').disabled = fzLevel === 0;
+    $('#tools [data-tool="fz+"]').disabled = fzLevel === FZ.length - 1;
+    try { localStorage.setItem("ed640-fz", fzLevel); } catch (e) { }
+    const cur = $$("#stage > .slide")[idx];
+    if (cur) fitText(cur);
+    if (!quiet) toast(`حجم الخط ${Math.round(FZ[fzLevel] * 100)}%`);
+  }
+  // Larger text must never push content off the 1920×1080 canvas: shrink the body block only as much as needed.
+  function fitText(slide) {
+    const inner = $(".slide-inner", slide), body = $(".body", slide);
+    if (!inner || !body) return;
+    body.style.zoom = "";
+    for (let n = 0; n < 3; n++) {
+      const over = inner.scrollHeight - inner.clientHeight;
+      if (over <= 1) break;
+      const z = (parseFloat(body.style.zoom) || 1) * Math.max(0.7, 1 - over / body.scrollHeight);
+      body.style.zoom = z.toFixed(3);
+    }
+  }
+
+  /* ---------------- count-up for statistics ---------------- */
+  function countUp(slide) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    $$(".v-stats .big", slide).forEach((el, k) => {
+      const final = el.dataset.final || (el.dataset.final = el.innerHTML);
+      const nums = [];
+      const tpl = final.replace(/\d+(?:[.,]\d+)?/g, (m) => {
+        const v = parseFloat(m.replace(",", ""));
+        if (/^(19|20)\d\d$/.test(m) || /s$/.test(final)) { nums.push(null); return m; }  // years stay put
+        nums.push({ v, dec: (m.split(".")[1] || "").length, comma: m.includes(",") });
+        return `\u0000${nums.length - 1}\u0000`;
+      });
+      if (!nums.some(Boolean)) return;
+      const delay = 350 + k * 120, dur = 1300, t0 = performance.now() + delay;
+      const ease = (t) => 1 - Math.pow(2, -10 * t);
+      el.innerHTML = tpl.replace(/\u0000(\d+)\u0000/g, (m, j) => nums[j] ? "0" : m);
+      (function frame(now) {
+        if (!slide.classList.contains("active")) { el.innerHTML = final; return; }
+        const t = Math.min(1, Math.max(0, (now - t0) / dur)), e = ease(t);
+        el.innerHTML = tpl.replace(/\u0000(\d+)\u0000/g, (m, j) => {
+          const n = nums[j]; const val = n.v * e;
+          let s = n.dec ? val.toFixed(n.dec) : String(Math.round(val));
+          if (n.comma) s = Number(s).toLocaleString("en-US");
+          return s;
+        });
+        if (t < 1) requestAnimationFrame(frame); else el.innerHTML = final;
+      })(performance.now());
+    });
+  }
+
+  /* ---------------- narration (ElevenLabs audio per slide) ---------------- */
+  const narr = (() => {
+    const audio = new Audio();
+    audio.preload = "none";
+    let cur = null;
+    const btn = () => $("#narr");
+    const C = 2 * Math.PI * 20;
+    function paint() {
+      const b = btn(); if (!b) return;
+      const playing = !audio.paused && !audio.ended;
+      b.classList.toggle("playing", playing);
+      $(".ico", b).innerHTML = icon(playing ? "pause" : "play");
+      $(".lbl", b).textContent = playing ? "إيقاف" : (audio.currentTime > 0 && !audio.ended ? "متابعة" : "استمع");
+      const p = audio.duration ? audio.currentTime / audio.duration : 0;
+      $(".fg", b).style.strokeDashoffset = String(C * (1 - p));
+    }
+    ["play", "pause", "ended", "timeupdate", "loadedmetadata"].forEach((ev) => audio.addEventListener(ev, paint));
+    audio.addEventListener("ended", () => { audio.currentTime = 0; paint(); });
+    audio.addEventListener("error", () => { if (cur) toast("تعذّر تحميل الشرح الصوتي"); });
+    return {
+      bind(s) {
+        cur = s.audio || null;
+        btn().classList.toggle("has", !!cur);
+        if (cur) { audio.src = cur; audio.load(); }
+        else audio.removeAttribute("src");
+        paint();
+      },
+      toggle() {
+        if (!cur) { toast("لا يوجد شرح صوتي لهذه الشريحة"); return; }
+        if (audio.paused) audio.play().catch(() => toast("اضغط مرة أخرى لتشغيل الصوت")); else audio.pause();
+      },
+      stop() { audio.pause(); if (audio.src) audio.currentTime = 0; paint(); },
+      playing: () => !audio.paused,
+    };
+  })();
 
   /* ---------------- presenter window ---------------- */
   let pvStart = null, pvPaused = 0, pvPauseAt = null;
@@ -669,11 +809,13 @@
     stage().insertAdjacentHTML("afterbegin", SLIDES.map(renderSlide).join(""));
     buildMenu();
     buildOverview();
+    setFz(+(localStorage.getItem("ed640-fz") ?? 1), true);
+    if (localStorage.getItem("ed640-toc") === "1" && innerWidth > 900) document.body.classList.add("toc-open"), $("#tocBtn").setAttribute("aria-expanded", "true");
     fit();
     bindStage();
     const n = parseInt(location.hash.slice(1), 10);
     show(n ? n - 1 : 0, 0, { force: true });
-    document.fonts && document.fonts.ready.then(fit);
+    document.fonts && document.fonts.ready.then(() => { fit(); const c = $$("#stage > .slide")[idx]; if (c) fitText(c); });
   }).catch((err) => {
     document.body.innerHTML = `<pre style="color:#fff;padding:40px;font-size:20px;direction:ltr">Failed to load slides: ${esc(err)}\nRun: python build.py (creates slides.js) or serve the folder over http.</pre>`;
   });

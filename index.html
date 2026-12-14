@@ -8,6 +8,7 @@
 <link rel="preload" href="fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/tajawal-400-arabic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="motion.css">
 </head>
 <body>
 
@@ -18,6 +19,10 @@
       <div id="progress"><i></i></div>
       <div id="counter"></div>
     </div>
+    <button id="narr" type="button" aria-label="استمع لشرح الشريحة (L)" title="استمع لشرح الشريحة (L)">
+      <span class="ring"><svg class="p" viewBox="0 0 44 44" aria-hidden="true"><circle class="tr" cx="22" cy="22" r="20"/><circle class="fg" cx="22" cy="22" r="20"/></svg><span class="ico"></span></span>
+      <span class="lbl">استمع</span><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    </button>
 
     <div id="timer" role="dialog" aria-label="المؤقت">
       <div class="tt"><span>المؤقت</span><button data-t="close" aria-label="إغلاق المؤقت" data-icon="x"></button></div>
@@ -46,6 +51,15 @@
   <button data-a="help" aria-label="المساعدة (?)" data-icon="circle-help"></button>
 </nav>
 
+<div id="tools" role="toolbar" aria-label="أدوات العرض">
+  <button type="button" data-tool="theme" aria-label="الوضع الليلي/النهاري (D)" title="الوضع الليلي/النهاري (D)"></button>
+  <span class="sep" aria-hidden="true"></span>
+  <button type="button" data-tool="fz-" aria-label="تصغير الخط (−)" title="تصغير الخط (−)">A−</button>
+  <button type="button" class="fzv" aria-live="polite" tabindex="-1">100%</button>
+  <button type="button" data-tool="fz+" aria-label="تكبير الخط (+)" title="تكبير الخط (+)">A+</button>
+</div>
+<button id="tocBtn" type="button" aria-controls="menu" aria-expanded="false" aria-label="فهرس المحتويات (M)" title="فهرس المحتويات (M)" data-icon="panel-right"><span>الفهرس</span></button>
+
 <div id="videoModal" class="overlay" role="dialog" aria-label="مشغل الفيديو">
   <button class="close" aria-label="إغلاق (Esc)" data-icon="x"></button>
   <div class="frame"></div>
@@ -56,9 +70,10 @@
   <div class="thumbs"></div>
 </div>
 
-<aside id="menu" class="overlay" role="dialog" aria-label="قائمة المحاور">
+<aside id="menu" class="dock" aria-label="فهرس المحتويات">
   <div class="panel">
-    <div class="mh"><b>محاور العرض</b><button data-close aria-label="إغلاق (Esc)" data-icon="x"></button></div>
+    <div class="mh"><div><b>فهرس المحتويات</b><small id="tocNow"></small></div><button data-close aria-label="إخفاء الفهرس (M)" title="إخفاء الفهرس (M)" data-icon="x"></button></div>
+    <div class="meter" aria-hidden="true"><i></i></div>
     <nav class="sections"></nav>
   </div>
 </aside>
@@ -69,7 +84,8 @@
     <div><kbd>←</kbd><kbd>Space</kbd><kbd>PageDown</kbd> التالي (خطوة أو شريحة)</div>
     <div><kbd>→</kbd><kbd>PageUp</kbd> السابق</div>
     <div><kbd>P</kbd> وضع المقدّم · <kbd>T</kbd> المؤقت · <kbd>G</kbd> فهرس الشرائح · <kbd>M</kbd> قائمة المحاور</div>
-    <div><kbd>D</kbd> الوضع الليلي/النهاري</div>
+    <div><kbd>M</kbd> إظهار/إخفاء الفهرس · <kbd>D</kbd> الوضع الليلي/النهاري</div>
+    <div><kbd>+</kbd> / <kbd>−</kbd> تكبير الخط وتصغيره · <kbd>L</kbd> تشغيل الشرح الصوتي وإيقافه</div>
     <div><kbd>F</kbd> ملء الشاشة · <kbd>B</kbd> شاشة سوداء · <kbd>Esc</kbd> إغلاق</div>
     <div>على الشاشات اللمسية: اسحب يميناً للتالي ويساراً للسابق.</div>
   </div>
