@@ -82,7 +82,7 @@
     </header>`;
   }
 
-  function card(c, variant) {
+  function card(c, variant, step) {
     let numHTML = "", titleHTML = bidi(c.title || "");
     if (variant === "agenda") {
       const m = (c.title || "").match(/^(\d+)\.\s*(.*)$/);
@@ -94,7 +94,7 @@
     }
     const ic = c.icon && variant !== "stats" ? `<span class="ic">${icon(c.icon)}</span>` : (c.icon ? `<span class="ic">${icon(c.icon)}</span>` : "");
     const iconFirst = variant === "agenda" ? "" : (!numHTML ? ic : "");
-    return `<article ${R("card" + (c.hot ? " hot" : ""))}>
+    return `<article ${R("card" + (c.hot ? " hot" : ""))}${step ? " data-step" : ""}>
       ${iconFirst}${numHTML}
       ${variant === "agenda" ? ic : ""}
       ${c.tag ? `<div class="tag">${bidi(c.tag)}</div>` : ""}
@@ -120,7 +120,7 @@
 
   const renderers = {
     cover(s) {
-      return `<div class="venn" aria-hidden="true"><i></i><i></i><b></b></div>
+      return `${scopeSVG("seek")}
       <div class="slide-inner">
         <div ${R("kicker")}>${bidi(s.kicker)}</div>
         <h1 ${R("title")}>${bidi(s.title)}</h1>
@@ -134,9 +134,9 @@
       if (s.variant === "game") extra = gameBlock(s);
       return `<div class="slide-inner">${head(s)}
         <div class="body">
-          ${s.intro ? `<div ${R("intro")}>${bidi(s.intro)}</div>` : ""}
-          <div class="grid cols-${s.cols || 3}">${s.cards.map((c) => card(c, s.variant)).join("")}</div>
-          ${s.note ? `<div ${R("note")}><span class="ic">${icon("triangle-alert")}</span><span>${bidi(s.note)}</span></div>` : ""}
+          ${s.intro ? `<div ${R("intro")}${s.reveal ? " data-step" : ""}>${bidi(s.intro)}</div>` : ""}
+          <div class="grid cols-${s.cols || 3}">${s.cards.map((c) => card(c, s.variant, s.reveal)).join("")}</div>
+          ${s.note ? `<div ${R("note")}${s.reveal ? " data-step" : ""}><span class="ic">${icon("triangle-alert")}</span><span>${bidi(s.note)}</span></div>` : ""}
           ${extra}
           ${timerBtns(s)}
           ${quoteBlock(s)}
@@ -146,7 +146,7 @@
     },
     list(s) {
       return `<div class="slide-inner">${head(s)}
-        <div class="body"><div class="list">${s.items.map((it) => `<div ${R("row")}>
+        <div class="body"><div class="list">${s.items.map((it) => `<div ${R("row")}${s.reveal ? " data-step" : ""}>
           <span class="ic">${icon(it.icon)}</span><span class="key">${bidi(it.key)}</span><span class="val">${bidi(it.text)}</span></div>`).join("")}
         </div></div>${sourceBlock(s)}</div>`;
     },
@@ -161,7 +161,7 @@
       return `<div class="slide-inner">
         <div ${R("kicker")}>${bidi(s.kicker)}</div>
         <p ${R("statement")}>${s.statement}</p>
-        ${s.cards ? `<div class="grid cols-2">${s.cards.map((c) => card(c)).join("")}</div>` : ""}
+        ${s.cards ? `<div class="grid cols-2">${s.cards.map((c) => card(c, null, s.reveal)).join("")}</div>` : ""}
         ${s.chips ? `<div class="chips">${s.chips.map((c) => `<span ${R("chip")}>${icon("check")}${bidi(c)}</span>`).join("")}</div>` : ""}
         ${s.last ? `<p ${R("last")}>${bidi(s.last)}</p>` : ""}
       </div>${nabdBlock(s)}`;
@@ -195,7 +195,7 @@
     },
     contact(s) {
       const mails = (s.emails || []).map(cfg).filter(Boolean);
-      return `<div class="venn" aria-hidden="true"><i></i><i></i><b></b></div>
+      return `${scopeSVG("lit")}
       <div class="slide-inner">
         <h2 ${R("title")}>${bidi(s.title)}</h2>
         <div class="names">${s.names.map((n) => `<div ${R("nm")}>${bidi(n)}</div>`).join("")}</div>
@@ -230,6 +230,61 @@
     const cls = ["slide", `bg-${s.bg}`, `t-${s.type}`, s.variant ? `v-${s.variant}` : "", roomy ? "roomy" : "", cfg(s.nabd) ? "has-nabd" : ""].join(" ");
     const motes = (s.bg === "dark" || s.bg === "hot") ? motesHTML(i) : "";
     return `<section class="${cls}" id="s-${s.id}" data-index="${i}" aria-roledescription="شريحة" aria-label="${i + 1} من ${SLIDES.length}">${motes}${r(s)}</section>`;
+  }
+
+  /* ---------------- cover graphic: «موهبة تحتاج من يراها» ---------------- */
+  // A constellation figure (arms raised) hides in a field of identical dots. A lens sweeps the field;
+  // every point it passes over lights up and stays lit. When the whole figure is seen, its lines draw.
+  const FIG = [[50, 15], [50, 36], [26, 15], [74, 15], [50, 59], [35, 87], [65, 87]];
+  const FIG_L = [[0, 1], [1, 2], [1, 3], [1, 4], [4, 5], [4, 6]];
+  function scopeSVG(mode) {
+    let g = "";
+    for (let y = 6; y <= 94.1; y += 8.8) for (let x = 6; x <= 94.1; x += 8.8) {
+      if (FIG.some(([a, b]) => Math.hypot(a - x, b - y) < 5.5)) continue;
+      g += `<circle class="gd" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r=".85"/>`;
+    }
+    const lines = FIG_L.map(([p, q], k) => `<line class="fl" style="--k:${k}" pathLength="1" x1="${FIG[p][0]}" y1="${FIG[p][1]}" x2="${FIG[q][0]}" y2="${FIG[q][1]}"/>`).join("");
+    const pts = FIG.map(([x, y], k) => `<circle class="fp on${k ? "" : " head"}" style="--k:${k}" cx="${x}" cy="${y}" r="${k ? 2.3 : 3.6}"/>`).join("");
+    const lens = mode === "seek" ? `<g class="lens" transform="translate(50 50)"><circle r="13"/><line x1="9.4" y1="9.4" x2="19.5" y2="19.5"/></g>` : "";
+    const orbit = mode === "lit" ? `<g class="orbit"><circle cx="50" cy="3" r="1.1"/><circle cx="97" cy="50" r=".8"/><circle cx="50" cy="97" r="1"/><circle cx="3" cy="50" r=".7"/></g>` : "";
+    return `<div class="scope drawn" data-mode="${mode}" aria-hidden="true"><svg viewBox="-4 -4 108 108">${orbit}<g>${g}</g><g>${lines}</g><g>${pts}</g>${lens}</svg></div>`;
+  }
+  let scopeRun = null;
+  function runScope(slide) {
+    if (scopeRun) { scopeRun.stop(); scopeRun = null; }
+    const sc = $(".scope", slide);
+    if (!sc || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const pts = $$(".fp", sc);
+    if (sc.dataset.mode === "lit") {
+      sc.classList.remove("drawn");
+      pts.forEach((p) => p.classList.remove("on"));
+      const t = setTimeout(() => { pts.forEach((p) => p.classList.add("on")); sc.classList.add("drawn"); }, 350);
+      scopeRun = { stop() { clearTimeout(t); pts.forEach((p) => p.classList.add("on")); sc.classList.add("drawn"); } };
+      return;
+    }
+    const lens = $(".lens", sc);
+    const grid = $$(".gd", sc).map((c) => [c, +c.getAttribute("cx"), +c.getAttribute("cy")]);
+    let t0, phase, doneAt = 0, raf = 0;
+    const reset = () => { sc.classList.remove("drawn", "done"); pts.forEach((p) => p.classList.remove("on")); phase = "seek"; t0 = performance.now(); };
+    reset(); sc.classList.add("run");
+    const tick = (now) => {
+      const t = (now - t0) / 1000;
+      if (phase === "seek") {
+        const x = 50 + 38 * Math.sin(t * 0.9 + 0.4), y = 50 + 37 * Math.sin(t * 1.31 + 1.1);
+        lens.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)})`);
+        grid.forEach(([c, cx, cy]) => c.classList.toggle("near", Math.hypot(cx - x, cy - y) < 12));
+        pts.forEach((p, k) => { if (Math.hypot(FIG[k][0] - x, FIG[k][1] - y) < 12.5) p.classList.add("on"); });
+        if (t > 13) pts.forEach((p) => p.classList.add("on"));
+        if (pts.every((p) => p.classList.contains("on"))) {
+          phase = "show"; doneAt = now;
+          sc.classList.add("done", "drawn");
+          grid.forEach(([c]) => c.classList.remove("near"));
+        }
+      } else if (now - doneAt > 7000) reset();
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    scopeRun = { stop() { cancelAnimationFrame(raf); sc.classList.remove("run", "done"); grid.forEach(([c]) => c.classList.remove("near")); pts.forEach((p) => p.classList.add("on")); sc.classList.add("drawn"); } };
   }
 
   function motesHTML(seed) {
@@ -267,7 +322,12 @@
     const cur = els[i];
     const all = steps(cur);
     step = st === "all" ? all.length : Math.max(0, Math.min(all.length, st));
-    all.forEach((el, k) => el.classList.toggle("shown", k < step));
+    all.forEach((el, k) => {
+      const was = el.classList.contains("shown");
+      el.classList.toggle("shown", k < step);
+      if (!changed && !was && k < step && $(".big", el)) countUp(el);
+    });
+    stage().classList.toggle("has-more", step < all.length);
     const bg = SLIDES[i].bg;
     stage().classList.toggle("on-dark", bg === "dark");
     stage().classList.toggle("on-hot", bg === "hot");
@@ -275,7 +335,7 @@
     $("#progress i").style.width = `${((i + 1) / SLIDES.length) * 100}%`;
     syncMenu(i);
     loadEmbeds(cur);
-    if (changed) { countUp(cur); narr.bind(SLIDES[i]); }
+    if (changed) { countUp(cur); narr.bind(SLIDES[i]); runScope(cur); }
     fitText(cur);
     if (!opts.noHash) history.replaceState(null, "", `#${i + 1}`);
     document.title = `${i + 1}/${SLIDES.length} · ${DECK.deck.short}`;
@@ -653,6 +713,9 @@
   function countUp(slide) {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     $$(".v-stats .big", slide).forEach((el, k) => {
+      const hid = el.closest("[data-step]");
+      if (hid && !hid.classList.contains("shown")) return;
+      if (slide.matches && slide.matches("[data-step]")) k = 0;
       const final = el.dataset.final || (el.dataset.final = el.innerHTML);
       const nums = [];
       const tpl = final.replace(/\d+(?:[.,]\d+)?/g, (m) => {
@@ -724,7 +787,7 @@
     }
   }
   function presenterLocal(dir) {
-    const n = (SLIDES[idx].quote ? 1 : 0);
+    const cs = $("#pvCur .slide"), n = cs ? steps(cs).length : (SLIDES[idx].quote ? 1 : 0);
     if (dir > 0) { if (step < n) presenterShow(idx, step + 1); else presenterShow(Math.min(idx + 1, SLIDES.length - 1), 0); }
     else { if (step > 0) presenterShow(idx, step - 1); else presenterShow(Math.max(idx - 1, 0), 0); }
   }

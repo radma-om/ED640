@@ -196,3 +196,43 @@ body.toc-open #menu.dock{transform:none;visibility:visible}
   .motes{display:none}
   #viewport,#menu.dock{transition:none}
 }
+
+/* ---------- click-to-reveal answers ---------- */
+.slide.active .rise[data-step]{animation:none}
+.slide.active [data-step]:not(.shown),.slide.active [data-step]:not(.shown) *{animation:none!important}
+[data-step]{transition:opacity .55s var(--out),transform .7s var(--out),filter .55s var(--out);filter:blur(6px)}
+[data-step].shown{filter:none}
+.card[data-step]{transform:translateY(34px) scale(.97)}
+.card[data-step].shown{transform:none}
+.row[data-step]{transform:translateX(-40px)}
+.row[data-step].shown{transform:none}
+/* cue: more to reveal on this slide */
+#stage::after{content:"";position:absolute;left:50%;bottom:26px;width:18px;height:18px;margin-left:-9px;border-right:4px solid var(--accent);border-bottom:4px solid var(--accent);transform:rotate(45deg);opacity:0;pointer-events:none;transition:opacity .4s}
+#stage.has-more::after{opacity:.85;animation:nudge 1.6s ease-in-out infinite}
+@keyframes nudge{0%,100%{transform:translateY(0) rotate(45deg)}50%{transform:translateY(8px) rotate(45deg)}}
+.static [data-step],.pv-frame [data-step]{filter:none}
+
+/* ---------- cover / closing graphic: a hidden talent, found ---------- */
+.scope{position:absolute;top:50%;inset-inline-end:110px;width:540px;height:540px;transform:translateY(-50%);pointer-events:none}
+.t-cover .scope{inset-inline-end:auto;left:110px}
+.t-contact .scope{transform:translateY(-50%) scale(.86)}
+.scope svg{width:100%;height:100%;overflow:visible}
+.scope .gd{fill:rgba(255,255,255,.22);transition:fill .5s,r .5s}
+.scope .gd.near{fill:var(--teal-lite);r:1.2}
+.scope .fp{fill:rgba(255,255,255,.22);r:.85;transition:fill .6s var(--out),r .8s var(--pop),filter .8s}
+.scope .fp.on{fill:var(--accent);r:2.3;filter:drop-shadow(0 0 2.2px rgba(243,154,98,.95))}
+.scope .fp.head.on{fill:#fff;r:3.6;filter:drop-shadow(0 0 3px rgba(255,255,255,.9))}
+.scope .fl{stroke:var(--accent);stroke-width:.9;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;opacity:.9}
+.scope.drawn .fl{stroke-dashoffset:0;transition:stroke-dashoffset .9s var(--out) calc(var(--k) * .14s)}
+.scope.done .fp.on{animation:twinkle 2.8s ease-in-out calc(var(--k) * .3s) infinite}
+@keyframes twinkle{50%{filter:drop-shadow(0 0 4.5px rgba(243,154,98,1))}}
+.scope .lens circle{fill:rgba(124,196,210,.06);stroke:var(--teal-lite);stroke-width:1.1}
+.scope .lens line{stroke:var(--teal-lite);stroke-width:2.6;stroke-linecap:round}
+.scope .lens{transition:opacity .8s}
+.scope:not(.run) .lens,.scope.done .lens{opacity:0}
+.scope .orbit{transform-origin:50px 50px;animation:spin 40s linear infinite;fill:var(--teal-lite);opacity:.7}
+@keyframes spin{to{transform:rotate(360deg)}}
+.slide.active .scope{animation:scopeIn 1.2s var(--out) both}
+@keyframes scopeIn{from{opacity:0;scale:.9}to{opacity:1;scale:1}}
+@media (prefers-reduced-motion:reduce){.scope *{animation:none!important;transition:none!important}}
+@media print{.scope .lens{display:none}#stage::after{display:none}}
